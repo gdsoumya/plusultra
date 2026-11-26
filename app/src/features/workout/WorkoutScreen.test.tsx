@@ -897,6 +897,42 @@ describe("WorkoutScreen", () => {
     jest.useRealTimers();
   });
 
+  it("auto chains straight into the next set without a rest, and stops after the last", async () => {
+    jest.useFakeTimers();
+    const store = await seed();
+    const r = saved(store);
+    workoutRecordsRepo(store).upsertFromServer([
+      {
+        ...r,
+        entries: r.entries.map((e, i) =>
+          i === 1
+            ? {
+                ...e,
+                sets: e.sets.slice(0, 2).map((s) => ({
+                  ...s,
+                  planned: { ...s.planned, work: 60, rest: 0, auto: true },
+                })),
+              }
+            : e,
+        ),
+      },
+    ]);
+    await mount(store);
+    await show(1);
+    await fireEvent.press(screen.getByTestId("set-1-0-done"));
+    await fireEvent.press(screen.getByRole("button", { name: "Skip" }));
+    expect(within(screen.getByTestId("set-timer")).getByText("Set 1")).toBeOnTheScreen();
+
+    await act(() => jest.advanceTimersByTime(60_000));
+    expect(saved(store).entries[1].sets[0]).toMatchObject({ completed: true, workTime: 60 });
+    expect(within(screen.getByTestId("set-timer")).getByText("Set 2")).toBeOnTheScreen();
+
+    await act(() => jest.advanceTimersByTime(61_000));
+    expect(saved(store).entries[1].sets[1]).toMatchObject({ completed: true, workTime: 60 });
+    expect(screen.queryByTestId("set-timer")).toBeNull();
+    jest.useRealTimers();
+  });
+
   it("runs the rest and the auto chain from when the set ended while the app was away", async () => {
     jest.useFakeTimers();
     const store = await seed();

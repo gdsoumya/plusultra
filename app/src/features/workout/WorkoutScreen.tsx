@@ -181,11 +181,12 @@ export default function WorkoutScreen({ id, unit }: { id: string; unit: Unit }) 
     timer.start({ kind: "ready", exercise, set }, readySeconds);
 
   // Hoisted so the timer callback above may call them; hoisting loses the record narrowing.
-  // auto: the next pending timed set of the exercise starts by itself.
+  // auto: the next pending timed set of the exercise starts by itself. Chained straight from a
+  // completion, the record has not applied it yet, so that set is skipped by index.
   // The rest's end beep is still sounding when the chained set starts; its start beep waits a beat.
-  function chain(exercise: number, from?: number) {
+  function chain(exercise: number, from?: number, completing?: number) {
     const sets = record!.entries[exercise].sets;
-    const next = sets.findIndex((s) => !s.completed);
+    const next = sets.findIndex((s, i) => i !== completing && !s.completed);
     if (next >= 0 && sets[next].planned.work) startSet(exercise, next, from, 1000);
   }
 
@@ -196,7 +197,7 @@ export default function WorkoutScreen({ id, unit }: { id: string; unit: Unit }) 
     apply((r) => mapExercise(r, exercise, (e) => completeSet(e, set, workTime)));
     if (planned.rest)
       timer.start({ kind: "rest", exercise, set }, planned.rest, notices.rest, from);
-    else if (workTime && planned.auto) chain(exercise, from);
+    else if (workTime && planned.auto) chain(exercise, from, set);
   }
 
   const isRunning = (exercise: number, set: number) =>

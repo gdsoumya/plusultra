@@ -13,6 +13,11 @@ import { draftScript, renderWith, setup, type Harness } from "./test-utils";
 
 let mockApi: Api;
 jest.mock("../../api/useApi", () => ({ useApi: () => mockApi }));
+// The mock server's today, so the fixtures' dates read the same whenever the test runs.
+jest.mock("../../domain/dates", () => ({
+  ...jest.requireActual("../../domain/dates"),
+  today: () => "2026-11-11",
+}));
 const mockSync = {
   status: "idle",
   pendingCount: 0,
