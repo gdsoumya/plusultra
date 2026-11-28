@@ -148,6 +148,19 @@ describe("SetRow", () => {
     expect(onChange).toHaveBeenLastCalledWith({ workTime: 45 });
   });
 
+  const asked = "The plan asks you to set the weight. Change or confirm it, then tick the set.";
+  it("says the plan asks for the weight and the RPE while the set is unedited", async () => {
+    await row(set({ ask: true, logRpe: true }), false, { editing: true });
+    expect(screen.getByText(asked)).toBeOnTheScreen();
+    expect(screen.getByText("The plan asks for the RPE done, 1 to 10")).toBeOnTheScreen();
+  });
+
+  it("drops the asks once the set is edited", async () => {
+    await row(set({ ask: true, logRpe: true }, { edited: true }), false, { editing: true });
+    expect(screen.queryByText(asked)).toBeNull();
+    expect(screen.getByText("Optional, 1 to 10")).toBeOnTheScreen();
+  });
+
   it("shows the logged time of a done timed set", async () => {
     await row(set({ work: 60, reps: 1 }, { completed: true, reps: 1, workTime: 50 }));
     expect(screen.getByTestId("set-0-0-reps")).toHaveTextContent(/^0:50$/);

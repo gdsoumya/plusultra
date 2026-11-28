@@ -20,12 +20,14 @@ function Stepper({
   name,
   value,
   step,
+  helper,
   onChange,
 }: {
   label: string;
   name: string;
   value: number;
   step: number;
+  helper?: string;
   onChange: (value: number) => void;
 }) {
   const [text, setText] = useState(`${value}`);
@@ -61,6 +63,7 @@ function Stepper({
           label={label}
           value={text}
           numeric
+          helper={helper}
           onChangeText={(t) => {
             setText(t);
             if (decimal(t)) onChange(Number(t));
@@ -86,6 +89,8 @@ export function SetEditor({
   const [rpe, setRpe] = useState(set.rpe ? `${set.rpe}` : "");
   const rpeValid = rpe === "" || (decimal(rpe) && Number(rpe) <= 10);
   const current = shown(set, unilateral);
+  // The tick opens this editor instead of completing an asked set, so say why.
+  const askWeight = set.planned.ask && !set.edited;
   const reps = unilateral ? "Right reps" : "Reps";
   return (
     <View style={{ gap: space[2] }}>
@@ -120,13 +125,22 @@ export function SetEditor({
         name="Weight"
         value={inUnit(current.weight, unit)}
         step={weightStep[unit]}
+        helper={
+          askWeight
+            ? "The plan asks you to set the weight. Change or confirm it, then tick the set."
+            : undefined
+        }
         onChange={(value) => onChange({ weight: { value: toKg(value, unit), unit: "kg" } })}
       />
       <Field
         label="RPE"
         value={rpe}
         numeric
-        helper="Optional, 1 to 10"
+        helper={
+          set.planned.logRpe && !set.edited
+            ? "The plan asks for the RPE done, 1 to 10"
+            : "Optional, 1 to 10"
+        }
         error={rpeValid ? undefined : "RPE is 1 to 10"}
         onChangeText={(t) => {
           setRpe(t);
