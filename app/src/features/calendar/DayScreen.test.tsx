@@ -12,7 +12,7 @@ import { resolvedDaysRepo } from "../../data/repositories/resolvedDays";
 import { workoutRecordsRepo } from "../../data/repositories/workoutRecords";
 import type { Store } from "../../data/store";
 import { StoreProvider } from "../../data/StoreProvider";
-import { ThemeProvider } from "../../ui";
+import { disabledOpacity, ThemeProvider } from "../../ui";
 import { pullToRefresh } from "../../ui/test-utils";
 import DayScreen from "./DayScreen";
 import { seedStore } from "../../data/seedStore";
@@ -204,6 +204,31 @@ describe("DayScreen", () => {
     putMealDay(plan.date!);
     await renderDay(plan.date!);
     noAddActions();
+  });
+
+  it("says a past planned day was skipped and dims its plan", async () => {
+    const date = skippedPlannedDate();
+    await renderDay(date);
+    expect(screen.getByTestId("plan-missed")).toHaveTextContent("Skipped");
+    expect(screen.getByTestId("plan-exercises")).toHaveStyle({ opacity: disabledOpacity });
+    expect(screen.getByRole("checkbox", { name: "Skipped" })).toBeChecked();
+  });
+
+  it("says a planned day was a rest day once marked so", async () => {
+    const date = skippedPlannedDate();
+    const log = dayLogsRepo(store).byDate(date)[0];
+    store.put("dayLogs", { ...log, status: "rest" });
+    await renderDay(date);
+    expect(screen.getByTestId("plan-missed")).toHaveTextContent("Rest day");
+  });
+
+  it("leaves a future plan undimmed and unbadged", async () => {
+    const plan = resolvedDaysRepo(store)
+      .range("2026-11-12", "2026-11-30")
+      .find((d) => d.payload.kind === "training")!;
+    await renderDay(plan.date!);
+    expect(screen.queryByTestId("plan-missed")).toBeNull();
+    expect(screen.getByTestId("plan-exercises")).toHaveStyle({ opacity: 1 });
   });
 
   it("adds a past planned day's workout from the program and clears Skipped", async () => {

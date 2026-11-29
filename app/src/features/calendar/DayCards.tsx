@@ -12,10 +12,11 @@ import type {
 } from "../../domain/types";
 import { setsSummary } from "../../domain/sets";
 import { formatWeight } from "../../domain/units";
-import { Button, Card, Chip, ListRow, space, Text } from "../../ui";
+import { Badge, Button, Card, Chip, disabledOpacity, ListRow, space, Text } from "../../ui";
 import { ExerciseRow } from "../exercises/ExerciseRow";
 import { CardMenu, type MenuItem } from "./CardMenu";
 import { kcal } from "./format";
+import { markerColor } from "./MonthGrid";
 
 // A row with the card's overflow menu beside it.
 const MenuRow = ({
@@ -68,18 +69,40 @@ export function WorkoutCard({
   );
 }
 
-export function PlanCard({ plan, unit }: { plan: ResolvedDay; unit: Unit }) {
+// missed: the plan was not done on its day; the plan reads as what was skipped, not as done.
+export function PlanCard({
+  plan,
+  unit,
+  missed,
+}: {
+  plan: ResolvedDay;
+  unit: Unit;
+  missed?: "skipped" | "rest";
+}) {
   return (
     <Card>
-      <Text variant="heading">{plan.name}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+        <Text variant="heading" style={{ flex: 1 }}>
+          {plan.name}
+        </Text>
+        {missed && (
+          <Badge
+            label={missed === "rest" ? "Rest day" : "Skipped"}
+            tone={markerColor[missed]}
+            testID="plan-missed"
+          />
+        )}
+      </View>
       {plan.desc ? <Text variant="caption">{plan.desc}</Text> : null}
-      {plan.exercises.map((e, i) => (
-        <ExerciseRow
-          key={`${e.name}-${i}`}
-          exercise={{ slug: e.slug, name: e.name }}
-          subtitle={setsSummary(e.sets, unit) + (e.unilateral ? " · per side" : "")}
-        />
-      ))}
+      <View style={{ opacity: missed ? disabledOpacity : 1 }} testID="plan-exercises">
+        {plan.exercises.map((e, i) => (
+          <ExerciseRow
+            key={`${e.name}-${i}`}
+            exercise={{ slug: e.slug, name: e.name }}
+            subtitle={setsSummary(e.sets, unit) + (e.unilateral ? " · per side" : "")}
+          />
+        ))}
+      </View>
     </Card>
   );
 }

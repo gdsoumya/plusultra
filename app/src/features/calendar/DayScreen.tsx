@@ -58,6 +58,15 @@ export default function DayScreen({ date, today, unit, userId }: Props) {
   const editable = date <= today;
   // An anchored program's undeclared dates arrive as rest days without exercises.
   const rest = !!plan && !plan.exercises.length;
+  // A planned day that passed without a record was skipped unless its log says rest (as month.ts).
+  const missed =
+    plan && !rest && !record
+      ? log?.status === "rest" || log?.status === "skipped"
+        ? log.status
+        : date < today
+          ? "skipped"
+          : undefined
+      : undefined;
   const [adding, setAdding] = useState<Content>();
   const [picking, setPicking] = useState<Content>();
   const [resetting, setResetting] = useState<Content>();
@@ -137,7 +146,7 @@ export default function DayScreen({ date, today, unit, userId }: Props) {
         />
       ) : (
         <>
-          {plan && !rest && <PlanCard plan={plan} unit={unit} />}
+          {plan && !rest && <PlanCard plan={plan} unit={unit} missed={missed} />}
           {editable && <AddWorkout onAdd={() => setAdding("workout")} />}
         </>
       )}
