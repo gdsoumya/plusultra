@@ -161,6 +161,36 @@ describe("DayScreen", () => {
     expect(screen.getByText("No meals planned")).toBeOnTheScreen();
   });
 
+  // The server resolves an anchored program's undeclared dates as rest days without exercises.
+  const putRestDay = (date: string) =>
+    store.put("resolvedDays", {
+      id: `rest:${date}`,
+      programId: "program-strength16",
+      week: 3,
+      day: 6,
+      date,
+      payload: { week: 3, day: 6, date, name: "", desc: "", kind: "rest", exercises: [] },
+    });
+
+  it("calls a future program rest day Rest day instead of an empty plan card", async () => {
+    putRestDay("2026-11-28");
+    await renderDay("2026-11-28");
+    expect(screen.getByText("Rest day")).toBeOnTheScreen();
+    expect(screen.queryByText("Nothing on this day")).toBeNull();
+    noAddActions();
+  });
+
+  it("marks a past program rest day as Rest until the user says otherwise", async () => {
+    putRestDay("2026-01-10");
+    await renderDay("2026-01-10");
+    expect(screen.getByRole("checkbox", { name: "Rest" })).toBeChecked();
+    expect(screen.queryByText("Rest day")).toBeNull();
+    expect(dayLogsRepo(store).byDate("2026-01-10")).toHaveLength(0);
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Skipped" }));
+    expect(screen.getByRole("checkbox", { name: "Skipped" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Rest" })).not.toBeChecked();
+  });
+
   it("shows an empty state for a future date with nothing on it", async () => {
     await renderDay("2027-01-05");
     expect(screen.getByText("Nothing on this day")).toBeOnTheScreen();

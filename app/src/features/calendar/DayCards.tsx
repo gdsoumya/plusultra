@@ -80,7 +80,6 @@ export function PlanCard({ plan, unit }: { plan: ResolvedDay; unit: Unit }) {
           subtitle={setsSummary(e.sets, unit) + (e.unilateral ? " · per side" : "")}
         />
       ))}
-      {!plan.exercises.length && <Text color="textMuted">Rest day</Text>}
     </Card>
   );
 }

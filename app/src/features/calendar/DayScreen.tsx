@@ -56,10 +56,12 @@ export default function DayScreen({ date, today, unit, userId }: Props) {
   const mealPlanRow = plannedMealDay(store, date);
   const mealPlan = mealPlanRow?.payload;
   const editable = date <= today;
+  // An anchored program's undeclared dates arrive as rest days without exercises.
+  const rest = !!plan && !plan.exercises.length;
   const [adding, setAdding] = useState<Content>();
   const [picking, setPicking] = useState<Content>();
   const [resetting, setResetting] = useState<Content>();
-  const empty = !editable && !record && !meal && !checkin && !plan && !mealPlan;
+  const empty = !editable && !record && !meal && !checkin && (!plan || rest) && !mealPlan;
   const newRow = () => ({ id: uuid(), date, userId });
   const newLog = { ...newRow(), version: 0, status: "planned" as DayStatus, notes: "" };
 
@@ -135,7 +137,7 @@ export default function DayScreen({ date, today, unit, userId }: Props) {
         />
       ) : (
         <>
-          {plan && <PlanCard plan={plan} unit={unit} />}
+          {plan && !rest && <PlanCard plan={plan} unit={unit} />}
           {editable && <AddWorkout onAdd={() => setAdding("workout")} />}
         </>
       )}
@@ -157,8 +159,15 @@ export default function DayScreen({ date, today, unit, userId }: Props) {
       ) : (
         checkin && <CheckinCard checkin={checkin} unit={unit} />
       )}
-      {empty && <EmptyState icon="calendar-outline" title="Nothing on this day" />}
-      {!record && editable && <StatusEditor status={log?.status} onChange={setStatus} />}
+      {empty &&
+        (rest ? (
+          <EmptyState icon="bed-outline" title="Rest day" />
+        ) : (
+          <EmptyState icon="calendar-outline" title="Nothing on this day" />
+        ))}
+      {!record && editable && (
+        <StatusEditor status={log?.status ?? (rest ? "rest" : undefined)} onChange={setStatus} />
+      )}
       <AddSheet
         open={!!adding}
         onClose={() => setAdding(undefined)}
