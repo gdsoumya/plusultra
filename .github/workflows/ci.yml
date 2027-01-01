@@ -30,7 +30,7 @@ jobs:
         with:
           setup_only: true
       - run: buf format --diff --exit-code && buf lint
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.15
       - run: go list ./... | grep -v /app/ | xargs go vet
